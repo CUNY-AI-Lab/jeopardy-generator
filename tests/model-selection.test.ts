@@ -3,8 +3,8 @@ import test from 'node:test';
 import { generationBudget, GAME_MODELS } from '../src/gameModels';
 import { boardUsesStreaming, configuredModelId, WORKERS_AI_MODEL, getOpenRouterModelOptions, getOpenRouterBoardResponseFormat, getFinalClueResponseFormat } from '../src/openRouterModels';
 test('the ten choices retain the requested families and the recommended default',()=>{
-  assert.deepEqual(GAME_MODELS.map(m=>m.id),['deepseek-v4.1-flash-1017','kimi-k3','kimi-k2.5','deepseek-v4-pro-0813','glm-5.3-flash','gemma-4-26b-a4b-it','minimax-m2.5','nemotron-super-3-120b','llama-3.3-70b-instruct-fp8-fast','qwen3.8-27b']);
-  assert.equal(WORKERS_AI_MODEL,'deepseek-v4.1-flash-1017');
+  assert.deepEqual(GAME_MODELS.map(m=>m.id),['deepseek-v4.1-flash-1214','kimi-k3','kimi-k2.5','deepseek-v4-pro-0813','glm-5.3-flash','gemma-4-26b-a4b-it','minimax-m2.5','nemotron-super-3-120b','llama-3.3-70b-instruct-fp8-fast','qwen3.8-27b']);
+  assert.equal(WORKERS_AI_MODEL,'deepseek-v4.1-flash-1214');
   assert.equal(configuredModelId(null,true,true),WORKERS_AI_MODEL);
   assert.equal(configuredModelId('unlisted',true,true),WORKERS_AI_MODEL);
 });
@@ -33,7 +33,7 @@ test('board and final request only supported output modes and schemas match cont
     assert.equal(getOpenRouterBoardResponseFormat(id).type,'json_schema');
     assert.equal(getFinalClueResponseFormat(id).type,'json_schema');
   }
-  for(const id of ['deepseek-v4.1-flash-1017','deepseek-v4-pro-0813','glm-5.3-flash','gemma-4-26b-a4b-it','llama-3.3-70b-instruct-fp8-fast','qwen3.8-27b']) {
+  for(const id of ['deepseek-v4.1-flash-1214','deepseek-v4-pro-0813','glm-5.3-flash','gemma-4-26b-a4b-it','llama-3.3-70b-instruct-fp8-fast','qwen3.8-27b']) {
     assert.deepEqual(getOpenRouterBoardResponseFormat(id),{type:'json_object'});
     assert.deepEqual(getFinalClueResponseFormat(id),{type:'json_object'});
   }
