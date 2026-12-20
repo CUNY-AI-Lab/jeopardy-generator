@@ -44,14 +44,14 @@ test('expired sign-in never falls back to guest inference', async () => {
   assert.equal(response.status,401);
 });
 
-test('server secret funds generation while saving retains the CUNY identity', async () => {
+test('signed-in generation uses the player\'s own allowance even when a server key is set', async () => {
   const env = {
     PUBLIC_ORIGIN:origin, APP_ID:'jeopardy', CAIL_GATEWAY_KEY:'server-only-fixture',
     IDENTITY:{identities:async()=>({ok:true,appJwt:'owner-app',gatewayJwt:'user-inference',workspaceJwt:null})},
     REQUEST_LIMIT:{limit:async()=>({success:true})},
     GATEWAY:{fetch:async(r:Request)=>{
       if(new URL(r.url).pathname==='/v1/catalog')return Response.json({data:[{id:'glm-5.3-flash',provider:'workers-ai',capabilities:['text-generation']}]});
-      assert.equal(r.headers.get('authorization'),'Bearer server-only-fixture');
+      assert.equal(r.headers.get('authorization'),'Bearer user-inference');
       return Response.json({choices:[{message:{content:'generated'}}]});
     }},
     WORK_ACCOUNTS:{fetch:async(r:Request)=>{
