@@ -84,7 +84,8 @@ export async function suite(request:Request,env:SuiteEnv,app:(request:Request,id
    // This included-access endpoint always requires verified CUNY identity.
    const target=TOOLS+'/v1/chat/completions';
    const headers=new Headers({'content-type':'application/json'});
-   headers.set('authorization','Bearer '+(env.CAIL_GATEWAY_KEY||identity.gatewayJwt));
+   // Signed-in players draw on their own CAIL allowance, never a shared server key.
+   headers.set('authorization','Bearer '+identity.gatewayJwt);
    const upstream=new Request(target,{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.any([request.signal,AbortSignal.timeout(90000)])});
    // The 90 second limit is reported as 504, not the catch-all 503: the page retries only 503.
    let response:Response;
