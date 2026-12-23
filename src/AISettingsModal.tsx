@@ -692,6 +692,9 @@ Include all 30 clues. The game assigns prices and Daily Doubles.${referenceConte
             }
 
             if (response.status === 429) {
+              // A spent allowance will not clear in two seconds, so it is not asked again.
+              const limit = await response.json().catch(() => null);
+              if (limit?.error?.code === 'allowance_spent') throw new Error(limit.error.message);
               lastError = new Error('The model is busy. Wait a moment and try again.');
               if (retries >= maxRetries) throw lastError;
               setGenerationStatus('The model is busy. Retrying once…');

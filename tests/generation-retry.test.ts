@@ -12,6 +12,10 @@ test('only a 503 is asked again; a 502 or 504 may already have been paid for', (
   assert.doesNotMatch(source, /if \(response\.status >= 500\) \{\s*lastError = [^;]+;\s*if \(retries >= maxRetries\) throw lastError;/);
 });
 
+test('a spent allowance is reported at once, not asked again', () => {
+  assert.match(source, /if \(limit\?\.error\?\.code === 'allowance_spent'\) throw new Error\(limit\.error\.message\);\s*lastError = new Error\('The model is busy/);
+});
+
 test('a dropped connection is asked again only before any response arrived', () => {
   assert.match(source, /let responded = false;/);
   assert.match(source, /credentials: useProxy \? 'same-origin' : 'omit',\s*\}\);\s*responded = true;/);

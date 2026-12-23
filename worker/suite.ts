@@ -1,9 +1,10 @@
 import { gameCatalog, resolveGatewayModel } from './model-catalog';
+import { askGateway, limitResponse, ModelCallError, payForCall } from './player-allowance';
 import { generationBudget } from '../src/gameModels';
 // CUNY session handoff and app-scoped storage. Identity tokens stay in private RPC.
 export type Identity = {ok:true;appJwt:string;gatewayJwt:string;workspaceJwt:string|null};
 export interface SuiteEnv {
-  CAIL_GATEWAY_KEY?:string; // Worker secret; never part of browser configuration.
+  CAIL_GATEWAY_KEY?:string; // Worker secret, not used for players' model calls.
   CAIL_FALLBACK_KEY?:string; // Temporary Worker secret: pays only when the player's own route is down or refused.
   ASSETS:{fetch(request:Request):Promise<Response>};
   IDENTITY:{begin(challenge:string,state:string):Promise<{url:string}>;redeem(code:string,verifier:string):Promise<{ok:boolean;token?:string;expiresAt?:number;status?:number}>;identities(token:string):Promise<Identity|{ok:false;status:number}>;revoke(token:string):Promise<unknown>};
@@ -83,28 +84,19 @@ export async function suite(request:Request,env:SuiteEnv,app:(request:Request,id
    body.max_tokens=generationBudget(model,Math.min(8000,Math.max(1,Number(body.max_tokens)||8000)));
    // Personal keys are sent by the browser directly to their provider.
    // This included-access endpoint always requires verified CUNY identity.
-   const target=TOOLS+'/v1/chat/completions';
    const payload=JSON.stringify(body);
    const deadline=AbortSignal.any([request.signal,AbortSignal.timeout(90000)]);
-   const send=(credential:string)=>env.GATEWAY.fetch(new Request(target,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+credential},body:payload,signal:deadline}));
-   // Signed-in players draw on their own CAIL allowance. CAIL_FALLBACK_KEY pays
-   // only when that route is down or refused, never when the allowance is spent.
-   const outage=(status:number)=>[401,403,500,502,503].includes(status);
+   // Players draw on their own CAIL allowance; there is no guest play on included models.
    // The 90 second limit is reported as 504, not the catch-all 503: the page retries only 503.
    let response:Response;
    try{
-    try{response=await send(identity.gatewayJwt);}
-    catch(error){
-     if(!env.CAIL_FALLBACK_KEY||(error as Error)?.name==='TimeoutError'||deadline.aborted)throw error;
-     response=await send(env.CAIL_FALLBACK_KEY);
-    }
-    if(env.CAIL_FALLBACK_KEY&&outage(response.status)&&!deadline.aborted){
-     await response.body?.cancel();
-     response=await send(env.CAIL_FALLBACK_KEY);
-    }
+    response=await payForCall({player:identity.gatewayJwt,fallback:env.CAIL_FALLBACK_KEY},credential=>askGateway(env.GATEWAY,credential,payload,deadline),deadline);
    }catch(error){
-    if((error as Error)?.name==='TimeoutError')return json({error:{message:'The model took too long to answer.'}},504);
-    throw error;
+    const limited=limitResponse(error,true);
+    if(limited)return limited;
+    if(!(error instanceof ModelCallError))throw error;
+    const message=error.code==='timeout'?'The model took too long to answer.':error.detail||'The service is temporarily unavailable. Please retry.';
+    return json({error:{code:error.code,message}},error.status);
    }
    return new Response(response.body,{status:response.status,headers:{...secure,'content-type':response.headers.get('content-type')||'application/json'}});
   }

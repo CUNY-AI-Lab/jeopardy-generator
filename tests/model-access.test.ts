@@ -108,5 +108,6 @@ test('a refused player route retries once with the fallback key, but a spent all
   seen.length = 0; reply = 429;
   const spent = await suite(request('glm-5.3-flash','__Host-jeopardy-session=valid'),env,async()=>Response.json({}));
   assert.equal(spent.status,429);
+  assert.equal((await spent.json() as {error:{code:string}}).error.code,'model_busy');
   assert.deepEqual(seen,['Bearer gateway-test']);
 });
