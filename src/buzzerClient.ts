@@ -28,3 +28,5 @@ export async function buzzerRequest(path: string, token?: string, data?: object)
 
 export const readPreference = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 export const writePreference = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* Reconnect still works in this tab. */ } };
+
+export const buzzerPollDelay = (room: BuzzerRoom | null) => room?.round && room.round.state !== 'resolved' ? 400 : 2000;

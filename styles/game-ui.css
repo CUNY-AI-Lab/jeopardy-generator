@@ -12,6 +12,11 @@ button,select,summary,.cloud-btn,.boards-btn {
   min-height:var(--suite-control-height); border-radius:var(--suite-control-radius); font-weight:500;
 }
 button { white-space:normal; padding:var(--suite-control-padding); box-shadow:none; }
+/* Actions size to their labels, including in flex columns and grid menus.
+   Board tiles keep their own grid sizing; touch targets stay at least 44px. */
+button:not(.question-cell),summary,.cloud-btn,.boards-btn {
+  width:fit-content; max-width:100%; min-width:44px; flex:0 1 auto; overflow-wrap:anywhere;
+}
 button:hover:not(:disabled),button:active:not(:disabled) { transform:none; box-shadow:none; }
 :is(button,a,input,select,textarea,summary):focus-visible { outline:2px solid #fff; outline-offset:3px; }
 input,select,textarea { font-size:max(16px,1rem); border-radius:var(--suite-control-radius); }
@@ -34,9 +39,9 @@ button:disabled { opacity:.55; }
 .game-board { padding:clamp(12px,2vw,28px); border-radius:2px; box-shadow:none; }
 .game-header { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:24px; margin-bottom:24px; min-height:100px; }
 .game-header .game-title { margin:0; text-align:left; font-size:clamp(3.25rem,7vw,6rem); line-height:1; letter-spacing:-.025em; text-shadow:none; }
-.game-header .game-controls { display:grid; grid-template-columns:1.25fr 1fr 1fr; position:relative; gap:8px; padding:0; border:0; background:none; margin:0; align-items:stretch; }
+.game-header .game-controls { display:flex; flex-flow:row wrap; justify-content:flex-start; position:relative; gap:8px; padding:0; border:0; background:none; margin:0; align-items:center; }
 .game-header .game-controls > button,.game-header .control-menu > summary {
-  min-height:var(--suite-control-height); width:100%; padding:var(--suite-control-padding);
+  min-height:var(--suite-control-height); padding:var(--suite-control-padding);
   font:500 var(--suite-control-size)/1.5 var(--font-ui,Arial),sans-serif; border-radius:var(--suite-control-radius);
 }
 .control-menu { position:relative; min-width:0; }
@@ -46,12 +51,12 @@ button:disabled { opacity:.55; }
 .control-menu-panel { position:absolute; top:calc(100% + 8px); right:0; z-index:70; width:280px; max-width:calc(100vw - 48px); padding:12px; background:#07162e; border:1px solid #657ea4; border-radius:2px; box-shadow:0 12px 32px #0005; display:grid; gap:4px; max-height:min(70dvh,600px); overflow-y:auto; overscroll-behavior:contain; }
 .control-menu-panel h2 { margin:12px 8px 4px; font-size:1.25rem; color:#bccde6; }
 .control-menu-panel h2:first-child { margin-top:0; }
-.game-controls .control-menu-panel :is(button,a,select) { display:flex; align-items:center; justify-content:flex-start; width:100%; font:500 1rem/1.5 var(--font-ui,Arial),sans-serif; color:#f2f5ff; border:1px solid transparent; background:transparent; text-decoration:none; min-height:44px; padding:9px 10px; border-radius:2px; text-align:left; box-shadow:none; }
+.game-controls .control-menu-panel :is(button,a,select) { display:flex; align-items:center; justify-content:flex-start; width:fit-content; max-width:100%; font:500 1rem/1.5 var(--font-ui,Arial),sans-serif; color:#f2f5ff; border:1px solid transparent; background:transparent; text-decoration:none; min-height:44px; padding:9px 10px; border-radius:2px; text-align:left; box-shadow:none; }
 .game-controls .control-menu-panel :is(button,a):hover { background:#ffffff0a; border-color:#7188ab; }
-.game-controls .control-menu-panel select { border-color:#657ea4; background:#07162e; }
+.game-controls .control-menu-panel select { width:100%; border-color:#657ea4; background:#07162e; }
 .game-controls .control-menu-panel .btn-danger { color:#ffc0c0; border-color:#91565d; margin-top:8px; }
 .control-menu-label { color:#becde5; font-size:1rem; padding:6px 10px 0; }
-.game-controls .cloud-save-state { grid-column:1/-1; text-align:right; color:#d3e1f6; font:400 .9375rem/1.5 var(--font-ui,Arial),sans-serif; }
+.game-controls .cloud-save-state { flex-basis:100%; text-align:right; color:#d3e1f6; font:400 .9375rem/1.5 var(--font-ui,Arial),sans-serif; }
 
 .board-scroll { width:100%; min-width:0; overflow:visible; padding-bottom:0; }
 .board-grid { width:100%; min-width:0; }
@@ -82,7 +87,7 @@ button:disabled { opacity:.55; }
 .generation-options > summary { display:flex; align-items:center; cursor:pointer; color:#d5e2f7; padding:8px 4px; }
 .generation-options[open] > summary { margin-bottom:12px; }
 .generation-options .btn-ghost { margin:6px 0; }
-.ai-btn-generate { font:500 var(--suite-control-size)/1.5 var(--font-ui,Arial),sans-serif; letter-spacing:normal; text-transform:none; min-height:var(--suite-control-height); width:100%; padding:var(--suite-control-padding); border-radius:var(--suite-control-radius); transition:background-color .15s ease,border-color .15s ease,color .15s ease; }
+.ai-btn-generate { font:500 var(--suite-control-size)/1.5 var(--font-ui,Arial),sans-serif; letter-spacing:normal; text-transform:none; min-height:var(--suite-control-height); padding:var(--suite-control-padding); border-radius:var(--suite-control-radius); transition:background-color .15s ease,border-color .15s ease,color .15s ease; }
 .ai-action-footer { display:block; padding-top:8px; border:0; }
 .ai-test-result.error { color:#ffc0c0; border-color:#9b555e; }
 .gen-overlay { padding:24px; }
@@ -105,11 +110,51 @@ button:disabled { opacity:.55; }
 .cloud-modal-close { color:#cad8ee; min-width:44px; }
 .cloud-modal-input { font-size:1rem; border-color:#647ea7; }
 .cloud-modal-subtitle,.cloud-modal-note,.cloud-modal-error,.cloud-modal-success { font-size:1rem; color:#c1d0e8; }
+
+/* Host controls sit below the board instead of taking away a column of space. */
+.buzzer-dock {
+  left:auto; right:max(12px,2.5vw); bottom:max(12px,env(safe-area-inset-bottom));
+  width:fit-content; max-width:calc(100vw - 24px); font-family:var(--font-ui,Arial),sans-serif;
+}
+.buzzer-dock-expanded {
+  left:max(12px,2.5vw); width:auto; max-width:1540px; margin-inline:auto;
+  display:flex; align-items:center; gap:16px; padding:12px 16px;
+  background:#07162e; border:1px solid #657ea4; border-radius:8px;
+}
+.buzzer-dock-panel { flex:1; min-width:0; max-height:min(40dvh,280px); background:none; border:0; border-radius:0; }
+.buzzer-dock-toggle { padding:10px 14px; background:#07162e; border-radius:8px; }
+.buzzer-dock-expanded .buzzer-dock-toggle { max-width:18rem; border:0; border-left:1px solid #344968; border-radius:0; }
+.buzzer-dock-title { gap:20px; }
+.buzzer-dock .buzzer-clue,.buzzer-dock-lobby { display:flex; align-items:center; flex-wrap:wrap; gap:12px 20px; padding:0; background:none; }
+.buzzer-dock .buzzer-heading { margin:0; gap:12px; }
+.buzzer-dock .buzzer-judge { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; margin:0; }
+.buzzer-dock p.buzzer-respondent,.buzzer-dock-lobby p { margin:0; }
+.buzzer-dock .buzzer-clue ol,.buzzer-dock-lobby ul { margin:0; max-height:80px; overflow:auto; padding-left:24px; }
+.buzzer-dock .buzzer-score-actions { gap:8px; }
+.buzzer-dock .buzzer-score-actions button { padding:10px 12px; }
+
+/* Ring In is a game target: a stable, centered size through every state. */
+.buzzer-player-card { width:min(100%,540px); }
+.buzzer-player-card .buzz-button {
+  width:clamp(176px,62vw,240px); max-width:100%; aspect-ratio:1; min-height:0;
+  margin:24px auto; padding:20px; border:3px solid #6077a1; border-radius:50%;
+  font:700 clamp(1.6rem,6vw,2.5rem)/1.15 var(--font-display,'Arial Narrow'),sans-serif;
+  letter-spacing:.025em; background:#20355e; color:#d2ddf1;
+}
+.buzzer-player-card .buzz-button.buzz-ready { background:#ffe168; border-color:#fff1b6; color:#071331; box-shadow:0 5px 0 #ad8624; }
+.buzzer-player-card .buzz-button.buzz-ready:hover:not(:disabled) { background:#ffec9c; border-color:#fff1b6; color:#071331; box-shadow:0 5px 0 #ad8624; }
+.buzzer-player-card .buzz-button.buzz-ready:active:not(:disabled) { transform:translateY(3px); box-shadow:0 2px 0 #ad8624; }
+.buzzer-player-card .buzz-button:disabled { opacity:1; }
+@media(max-width:700px) {
+  .buzzer-dock-expanded { left:12px; right:12px; display:block; padding:12px; }
+  .buzzer-dock-expanded .buzzer-dock-toggle { max-width:100%; margin-top:12px; padding:8px 0 0; border-left:0; border-top:1px solid #344968; }
+  .buzzer-dock .buzzer-clue,.buzzer-dock-lobby { gap:12px; }
+}
 @media(max-width:900px) {
   .game-header { grid-template-columns:1fr; gap:20px; min-height:0; }
   .game-header .game-controls { width:100%; }
   .control-menu { position:static; }
-  .control-menu-panel { top:calc(var(--suite-control-height) + 8px); left:0; right:0; width:auto; max-width:none; }
+  .control-menu-panel { top:calc(100% + 8px); left:0; right:0; width:auto; max-width:none; }
 }
 @media(max-width:768px) {
   /* Six real columns: reclaim gutters before reducing the type scale. */
@@ -136,3 +181,14 @@ button:disabled { opacity:.55; }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
 }
+
+.game-header .game-title, .buzzer-player-card h1 {
+  font-size: 1.625rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: normal;
+}
+@media (max-width: 760px) {
+  .game-header .game-title, .buzzer-player-card h1 { font-size: 1.5rem; }
+}
+.game-header { min-height:44px; margin-bottom:16px; gap:12px; }

@@ -1,3 +1,5 @@
+import { buzzerApi, type BuzzerEnv } from './buzzer-api';
+export { BuzzerRoom } from './buzzer-room';
 import {importPage,importLegacy} from './import-legacy';
 import { suite, json, accountRequest, boundedBody, type SuiteEnv, type Identity } from './suite';
 type Entry={id:string;title:string;revision:number;createdAt:number;updatedAt:number;content?:{record:any}};
@@ -10,8 +12,13 @@ async function save(env:SuiteEnv,request:Request,identity:Identity,id:string,inp
  const response=await work(env,request,identity,'/api/work/entries','PUT',{id,app:'jeopardy',kind:'board',title:input.name,expectedRevision:input.expected_revision||0,content:{schemaVersion:1,text,reading:'',contributions:[],settings:{},record}});
  const data:any=await response.json();return response.ok?json(board({...data.item,content:{record}})):json({error:data.error?.message||'Board could not be saved'},response.status);
 }
-export default {fetch(request:Request,env:SuiteEnv){return suite(request,env,async(req,identity)=>{
+export default {fetch(request:Request,env:BuzzerEnv){
+ const incomingPath=new URL(request.url).pathname;
+ // Room capabilities authenticate polling and commands without a login-service round trip.
+ if(incomingPath.startsWith('/api/buzzer/') && !(incomingPath==='/api/buzzer/rooms' && request.method==='POST'))return buzzerApi(request,env);
+ return suite(request,env,async(req,identity)=>{
  const path=new URL(req.url).pathname;
+ if(path.startsWith('/api/buzzer/'))return buzzerApi(req,env,identity);
  if(path==='/import'){if(!identity)return Response.redirect(env.PUBLIC_ORIGIN+'/auth/start?next=/import',302);return new Response(importPage,{headers:{'content-type':'text/html','cache-control':'no-store','content-security-policy':"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",'referrer-policy':'no-referrer'}});}
  if(path==='/api/import/legacy'&&req.method==='POST'){if(!identity)return json({error:'CUNY Login required'},401);return importLegacy(req,env,identity,await boundedBody(req),(id,input)=>save(env,req,identity,id,input));}
  if(path==='/api/boards'||path.startsWith('/api/boards/')){

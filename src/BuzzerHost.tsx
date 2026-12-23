@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameState } from './jeopardyTypes';
-import { BuzzerRoom, buzzerRequest, readPreference, writePreference } from './buzzerClient';
+import { BuzzerRoom, buzzerPollDelay, buzzerRequest, readPreference, writePreference } from './buzzerClient';
 import { applyBuzzerSnapshot, attachBuzzerRoom } from './buzzerState';
 import { createCueGate, playBuzzerCue } from './buzzerSound';
 
@@ -19,6 +19,8 @@ export function useBuzzerHost(state: GameState, setState: Setter, selected: Sele
   const credentials = useRef<Record<string, string>>({});
   const gate = useRef<ReturnType<typeof createCueGate> | null>(null);
   const liveRoom = useRef<BuzzerRoom | null>(null);
+  const commandQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const pendingCommands = useRef(0);
   const code = state.buzzerRoomCode;
   const codeRef = useRef(code);
   codeRef.current = code;
@@ -61,24 +63,37 @@ export function useBuzzerHost(state: GameState, setState: Setter, selected: Sele
         if (!stopped) accept(result.room);
       } catch (err) {
         if (!stopped) { setConnected(false); setError((err as Error).message); }
-      } finally { if (!stopped) timer = setTimeout(poll, 400); }
+      } finally { if (!stopped) timer = setTimeout(poll, buzzerPollDelay(liveRoom.current)); }
     };
     void poll();
     return () => { stopped = true; clearTimeout(timer); };
   }, [code, accept]);
 
-  const command = useCallback(async (action: string, data: object = {}) => {
-    if (!code) return;
-    const token = credentials.current[code] || readPreference(`jeopardy.buzzer.host.${code}`);
-    if (!token) { setError('Use the browser that created this room.'); return; }
-    setPending(true); setError('');
-    try {
-      const result = await buzzerRequest(`rooms/${code}/${action}`, token, data);
-      if (result.room) accept(result.room);
-      return true;
-    } catch (err) { setError((err as Error).message); return false; }
-    finally { setPending(false); }
+  const command = useCallback((action: string, data: object | (() => object) = {}) => {
+    if (!code) return Promise.resolve(false);
+    pendingCommands.current += 1;
+    setPending(true);
+    const task = commandQueue.current.then(async () => {
+      try {
+        if (codeRef.current !== code) return false;
+        const token = credentials.current[code] || readPreference(`jeopardy.buzzer.host.${code}`);
+        if (!token) throw new Error('Use the browser that created this room.');
+        setError('');
+        const result = await buzzerRequest(`rooms/${code}/${action}`, token, typeof data === 'function' ? data() : data);
+        if (result.room) accept(result.room);
+        return true;
+      } catch (err) { setError((err as Error).message); return false; }
+      finally { pendingCommands.current -= 1; setPending(pendingCommands.current > 0); }
+    });
+    commandQueue.current = task;
+    return task;
   }, [code, accept]);
+
+  const dismissClue = useCallback(() => {
+    if (!code || !clueKey || dailyDouble) return Promise.resolve(true);
+    // Queued after prepare/score, including an immediate dismissal during preparation.
+    return command('dismiss', () => ({ clueKey, roundId: liveRoom.current?.round?.id }));
+  }, [code, clueKey, dailyDouble, command]);
 
   // A new clue starts locked and clears its buzz order; participant identities remain.
   useEffect(() => {
@@ -87,7 +102,7 @@ export function useBuzzerHost(state: GameState, setState: Setter, selected: Sele
       void command('prepare', { clueKey, value });
     } else {
       const round = liveRoom.current?.round;
-      if (round && round.state !== 'resolved') void command('lock', { roundId: round.id });
+      if (round) void command('dismiss', { clueKey: round.clueKey, roundId: round.id });
     }
   }, [code, clueKey, value, dailyDouble, command]);
 
@@ -127,7 +142,7 @@ export function useBuzzerHost(state: GameState, setState: Setter, selected: Sele
   const lock = (answerRevealed = false) => command('lock', { roundId: round?.id, answerRevealed });
   const score = (correct: boolean) => command('score', { roundId: round?.id, participantId: next?.participantId, correct });
   return { code, room, error, pending, connected, muted, available, showSetup, setShowSetup,
-    start, end, disconnect, toggleMute, previewSound, ready, round, nextPlayer, open, lock, score, dailyDouble };
+    start, end, disconnect, toggleMute, previewSound, ready, round, nextPlayer, open, lock, score, dailyDouble, dismissClue };
 }
 
 type Host = ReturnType<typeof useBuzzerHost>;

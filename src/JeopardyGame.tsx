@@ -1,7 +1,9 @@
 import dynamic from 'next/dynamic';
+import ArcadeHeader from './ArcadeHeader';
 import React, { useCallback, memo, useEffect, useRef, useState } from 'react';
 
 import { apiFetch } from './apiClient';
+import { freshBoardLoad } from './freshBoardLoad';
 import { initializeCategories, initializePlayers } from './jeopardyDefaults';
 import { logBadResponse, validateQuestionRule } from './questionValidation';
 import FinalJeopardy from './FinalJeopardy';
@@ -124,6 +126,7 @@ const QuestionCell = memo(function QuestionCell({
         }
       }}
       role="button"
+      data-clue-key={`${categoryIndex}:${questionIndex}`}
       tabIndex={0}
       aria-label={`${category.title} for $${question.value}${question.answered ? ', answered' : ''}`}
     >
@@ -183,9 +186,41 @@ export default function JeopardyGame() {
   const [dailyDoubleWager, setDailyDoubleWager] = useState<number | null>(null);
   const [showDailyDoubleWager, setShowDailyDoubleWager] = useState(false);
   const buzzer = useBuzzerHost(gameState, setGameState, selectedQuestion);
-  const finishBuzzerClue = () => {
-    document.body.style.overflow = '';
-    setSelectedQuestion(null); setShowAnswer(false);
+  const cluePanelRef = useRef<HTMLDivElement>(null);
+  const closingClue = useRef(false);
+  const outsidePress = useRef(false);
+  const [clueCloseError, setClueCloseError] = useState('');
+  const resetClueView = useCallback(() => {
+    outsidePress.current = false;
+    setSelectedQuestion(null);
+    setShowAnswer(false);
+    setIncorrectPlayers({});
+    setDailyDoubleWager(null);
+    setShowDailyDoubleWager(false);
+    setClueCloseError('');
+  }, []);
+  const dismissClue = useCallback(async () => {
+    if (closingClue.current) return;
+    closingClue.current = true;
+    setClueCloseError('');
+    try {
+      if (!await buzzer.dismissClue()) {
+        setClueCloseError('Could not close the buzzers. Try again.');
+        return;
+      }
+      resetClueView();
+    } finally { closingClue.current = false; }
+  }, [buzzer.dismissClue, resetClueView]);
+  const onOutsidePress = (event: React.PointerEvent<HTMLDivElement>) => {
+    outsidePress.current = event.target === event.currentTarget;
+    if (outsidePress.current) event.preventDefault();
+  };
+  const onOutsideClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget || !outsidePress.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    outsidePress.current = false;
+    void dismissClue();
   };
   
   
@@ -234,18 +269,51 @@ export default function JeopardyGame() {
   const [editingPlayers, setEditingPlayers] = useState<Player[]>([]);
   const [tempPlayerCount, setTempPlayerCount] = useState(playerCount);
 
+  const selectedClueKey = selectedQuestion ? `${selectedQuestion.categoryIndex}:${selectedQuestion.questionIndex}` : null;
+  useEffect(() => {
+    if (!selectedClueKey) return;
+    const opener = document.querySelector<HTMLElement>(`[data-clue-key="${selectedClueKey}"]`);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    cluePanelRef.current?.focus({ preventScroll: true });
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      opener?.focus({ preventScroll: true });
+    };
+  }, [selectedClueKey]);
+  useEffect(() => {
+    if (!selectedClueKey || buzzer.showSetup || showSettings || showAuth || showBoards || showSaveBoard || showPlayerSettings || editingCategory || editingQuestion) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        event.preventDefault();
+        event.stopPropagation();
+        void dismissClue();
+      }
+      if (event.key === 'Tab') {
+        const controls = Array.from(document.querySelectorAll<HTMLElement>('.question-content button, .question-content input, .question-content select, .question-content textarea, .buzzer-dock button'))
+          .filter(element => !element.matches(':disabled') && element.getClientRects().length > 0);
+        const first = controls[0], last = controls[controls.length - 1];
+        if (!first) { event.preventDefault(); cluePanelRef.current?.focus(); return; }
+        const active = document.activeElement;
+        if (event.shiftKey && (active === first || !controls.includes(active as HTMLElement))) {
+          event.preventDefault(); last.focus();
+        } else if (!event.shiftKey && (active === last || !controls.includes(active as HTMLElement))) {
+          event.preventDefault(); first.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [selectedClueKey, dismissClue, buzzer.showSetup, showSettings, showAuth, showBoards, showSaveBoard, showPlayerSettings, editingCategory, editingQuestion]);
+
   useEffect(() => {
     activeBoardRef.current = activeBoard;
   }, [activeBoard]);
 
   const applyGameState = useCallback((nextState: GameState) => {
     setGameState(nextState);
-    setSelectedQuestion(null);
-    setShowAnswer(false);
-    setIncorrectPlayers({});
-    setDailyDoubleWager(null);
-    setShowDailyDoubleWager(false);
-  }, []);
+    resetClueView();
+  }, [resetClueView]);
 
   const rememberBoard = useCallback((board: StoredBoardSummary) => {
     setBoards((current) => {
@@ -443,7 +511,7 @@ export default function JeopardyGame() {
     const gs = data.board_data?.gameState;
     if (gs) {
       activateStoredBoard(data, gs);
-      applyGameState(gs);
+      applyGameState(freshBoardLoad(gs));
       setBoardSaveState('saved');
       setSaveStatus('Saved');
       setShowBoards(false);
@@ -571,39 +639,11 @@ export default function JeopardyGame() {
     
     if (question.answered) return;
     
-    // Update the selected question
     setSelectedQuestion({ categoryIndex, questionIndex });
     setShowAnswer(false);
-    
-    // Reset incorrect players when selecting a new question
     setIncorrectPlayers({});
-    
-    // Mark question as revealed
-    const updatedCategories = [...gameState.categories];
-    updatedCategories[categoryIndex].questions[questionIndex].revealed = true;
-    
-    setGameState({
-      ...gameState,
-      categories: updatedCategories
-    });
-    
-    // Ensure mobile scroll position is reset when opening a new question
-    setTimeout(() => {
-      window.scrollTo(0, 0);
-      document.body.style.overflow = 'hidden'; // Prevent background scrolling on mobile
-    }, 100);
-    
-    // Handle Daily Double differently
-    if (question.dailyDouble) {
-      // Show wager screen instead of question immediately
-      setDailyDoubleWager(null);
-      setShowDailyDoubleWager(true);
-      
-      // For Daily Double handling
-    } else {
-      // For regular questions, show question directly
-      setShowDailyDoubleWager(false);
-    }
+    setDailyDoubleWager(null);
+    setShowDailyDoubleWager(Boolean(question.dailyDouble));
   };
   
   // Handle Daily Double wager submission
@@ -775,6 +815,7 @@ export default function JeopardyGame() {
     // Add the new rating
     updatedCategories[categoryIndex].questions[questionIndex].ratings!.push(rating);
     updatedCategories[categoryIndex].questions[questionIndex].answered = true;
+    updatedCategories[categoryIndex].questions[questionIndex].revealed = true;
     
     // Update difficulty adjustments based on this answer
     adjustCategoryDifficulty(updatedCategories, categoryIndex);
@@ -795,14 +836,7 @@ export default function JeopardyGame() {
       currentPlayer: nextPlayerIndex
     });
     
-    // Restore body scrolling
-    document.body.style.overflow = '';
-    
-    // Close the question view and reset Daily Double state
-    setSelectedQuestion(null);
-    setShowAnswer(false);
-    setDailyDoubleWager(null);
-    setShowDailyDoubleWager(false);
+    resetClueView();
   };
   
   // Handle deducting points from multiple players
@@ -848,6 +882,7 @@ export default function JeopardyGame() {
     }
     
     updatedCategories[categoryIndex].questions[questionIndex].answered = true;
+    updatedCategories[categoryIndex].questions[questionIndex].revealed = true;
     
     // Update difficulty adjustments based on this answer
     adjustCategoryDifficulty(updatedCategories, categoryIndex);
@@ -862,17 +897,7 @@ export default function JeopardyGame() {
       currentPlayer: nextPlayerIndex
     });
     
-    // Reset incorrect players state
-    setIncorrectPlayers({});
-    
-    // Restore body scrolling
-    document.body.style.overflow = '';
-    
-    // Close the question view and reset Daily Double state
-    setSelectedQuestion(null);
-    setShowAnswer(false);
-    setDailyDoubleWager(null);
-    setShowDailyDoubleWager(false);
+    resetClueView();
   };
   
   // Handle editing a category title
@@ -1108,7 +1133,8 @@ export default function JeopardyGame() {
           setDraftMetadata({ schemaVersion: 1, source: 'imported' });
           setPendingGeneratedSave(false);
           setBoardSaveState('idle');
-          applyGameState(importedData.gameState as GameState);
+          history.replaceState(null, '', '/');
+          applyGameState(freshBoardLoad(importedData.gameState as GameState));
           console.log('Game board imported successfully');
         }
       } catch (error) {
@@ -1184,11 +1210,39 @@ export default function JeopardyGame() {
   };
   
   // Full game render
-  if(hydrating)return <main className="suite-loading"><nav className="suite-account suite-nav suite-nav-dark" aria-label="CUNY account"><div className="suite-nav-links"><a className="suite-nav-button" href="https://games.ailab-452.workers.dev/">Games</a><a className="suite-nav-button" href="/auth/start?next=/">CUNY Login</a></div></nav><p role="status">{saveStatus||'Opening game…'}</p></main>;
+  if (hydrating) {
+    return (
+      <>
+        <ArcadeHeader authenticated={Boolean(authUser)} />
+        <p role="status">{saveStatus || 'Opening game…'}</p>
+      </>
+    );
+  }
 
   return (
-    <div className={`jeopardy-game ${gameTheme}`}>
-      <nav className="suite-account suite-nav suite-nav-dark" aria-label="CUNY account"><div className="suite-nav-links"><a className="suite-nav-button" href="https://games.ailab-452.workers.dev/" onClick={async event=>{event.preventDefault();if(authUser&&activeBoard&&gameStateSnapshot(gameState)!==activeBoard.savedSnapshot&&!await persistActiveBoard(activeBoard.name,gameState,draftMetadata))return;location.assign('https://games.ailab-452.workers.dev/');}}>Games</a><a className="suite-nav-button" onClick={async event=>{event.preventDefault();if(authUser){if(activeBoard&&gameStateSnapshot(gameState)!==activeBoard.savedSnapshot&&!await persistActiveBoard(activeBoard.name,gameState,draftMetadata))return;location.assign('/my-work/');}else{sessionStorage.setItem('jeopardy-login-draft',JSON.stringify({gameState,metadata:draftMetadata}));location.assign('/auth/start?next=/');}}} href={authUser?'/my-work/':'/auth/start?next=/'}>{authUser?'My work':'CUNY Login'}</a></div></nav>
+    <>
+      <ArcadeHeader
+        authenticated={Boolean(authUser)}
+        onHome={async event => {
+          event.preventDefault();
+          const href = event.currentTarget.href;
+          if (authUser && activeBoard && gameStateSnapshot(gameState) !== activeBoard.savedSnapshot
+            && !await persistActiveBoard(activeBoard.name, gameState, draftMetadata)) return;
+          location.assign(href);
+        }}
+        onAccount={async event => {
+          event.preventDefault();
+          const href = event.currentTarget.href;
+          if (authUser) {
+            if (activeBoard && gameStateSnapshot(gameState) !== activeBoard.savedSnapshot
+              && !await persistActiveBoard(activeBoard.name, gameState, draftMetadata)) return;
+          } else {
+            sessionStorage.setItem('jeopardy-login-draft', JSON.stringify({ gameState, metadata: draftMetadata }));
+          }
+          location.assign(href);
+        }}
+      />
+      <div className={`jeopardy-game ${gameTheme}`}>
       {/* Game Board */}
       <div className="game-board">
         <header className="game-header">
@@ -1314,8 +1368,11 @@ export default function JeopardyGame() {
         
         {/* Selected Question View */}
         {selectedQuestion && (
-          <div className="question-view">
-            <div className="question-content">
+          <>
+          <div className="clue-backdrop" aria-hidden="true" onPointerDown={onOutsidePress} onClick={onOutsideClick} />
+          <div className="question-view" onPointerDown={onOutsidePress} onClick={onOutsideClick}>
+            <div className="question-content" ref={cluePanelRef} tabIndex={-1} role="dialog" aria-label={`${gameState.categories[selectedQuestion.categoryIndex].title} for $${gameState.categories[selectedQuestion.categoryIndex].questions[selectedQuestion.questionIndex].value}`}>
+              {clueCloseError && <p role="alert">{clueCloseError}</p>}
               <p className="question-category">{gameState.categories[selectedQuestion.categoryIndex].title}</p>
               {/* Daily Double Wager Screen */}
               {gameState.categories[selectedQuestion.categoryIndex].questions[selectedQuestion.questionIndex].dailyDouble && showDailyDoubleWager ? (
@@ -1409,6 +1466,7 @@ export default function JeopardyGame() {
                               const { categoryIndex, questionIndex } = selectedQuestion;
                               const updatedCategories = [...gameState.categories];
                               updatedCategories[categoryIndex].questions[questionIndex].answered = true;
+                              updatedCategories[categoryIndex].questions[questionIndex].revealed = true;
                               
                               setGameState({
                                 ...gameState,
@@ -1416,14 +1474,7 @@ export default function JeopardyGame() {
                               });
                             }
                             
-                            // Restore body scrolling
-                            document.body.style.overflow = '';
-                            
-                            // Close the question view
-                            setSelectedQuestion(null);
-                            setShowAnswer(false);
-                            setDailyDoubleWager(null);
-                            setShowDailyDoubleWager(false);
+                            void dismissClue();
                           }}
                         >
                           Return to Board (No Points)
@@ -1492,10 +1543,11 @@ export default function JeopardyGame() {
               )}
             </div>
           </div>
+          </>
         )}
       </div>
       
-      <BuzzerDock hidden={Boolean(showSettings || showAuth || showBoards || showSaveBoard || showPlayerSettings || editingCategory || editingQuestion)} host={buzzer} clueOpen={Boolean(selectedQuestion)} onFinish={finishBuzzerClue} />
+      <BuzzerDock hidden={Boolean(showSettings || showAuth || showBoards || showSaveBoard || showPlayerSettings || editingCategory || editingQuestion)} host={buzzer} clueOpen={Boolean(selectedQuestion)} onFinish={() => { void dismissClue(); }} />
       {/* Scoreboard */}
       <div className="scoreboard">
         {gameState.players.map((player, index) => (
@@ -1818,6 +1870,7 @@ export default function JeopardyGame() {
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }

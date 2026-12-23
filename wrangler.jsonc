@@ -66,5 +66,21 @@
   },
   "observability": {
     "enabled": true
-  }
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "BUZZER_ROOMS",
+        "class_name": "BuzzerRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "buzzer-room-v1",
+      "new_sqlite_classes": [
+        "BuzzerRoom"
+      ]
+    }
+  ]
 }

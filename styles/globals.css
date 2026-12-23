@@ -19,21 +19,21 @@
 .buzzer-player-card h1{font-size:2rem;color:#ffe168;font-weight:800;margin-bottom:20px}
 .buzzer-player-card h2{font-size:1.6rem;font-weight:700}
 .buzzer-player-card p{line-height:1.5;margin:16px 0}
-.buzz-button{display:block;width:100%;min-height:180px;border:4px solid #6077a1;border-radius:28px;background:#304466;color:#d2ddf1;font-size:3rem;font-weight:900;margin:24px 0}
+.buzz-button{display:block;min-height:180px;border:4px solid #6077a1;border-radius:28px;background:#304466;color:#d2ddf1;font-size:3rem;font-weight:900;margin:24px 0}
 .buzz-button.buzz-ready{background:#ffe168;border-color:#fff1b6;color:#071331;box-shadow:0 6px 0 #bd9733;cursor:pointer}
 .buzz-button:focus-visible,.buzzer-setup button:focus-visible,.buzzer-clue button:focus-visible{outline:4px solid #fff;outline-offset:4px}
 .buzzer-first{font-size:1.2rem;background:#243f7e;padding:12px;border-radius:8px}
 .buzzer-dock{position:fixed;right:18px;bottom:max(18px,env(safe-area-inset-bottom));z-index:120;width:280px;max-width:calc(100vw - 24px);font-family:Arial,sans-serif;color:#fff;filter:drop-shadow(0 6px 16px #0009)}
 .buzzer-dock-expanded{width:370px}
-.buzzer-dock-toggle{display:block;width:100%;text-align:left;background:#112753;border:1px solid #7791bb;border-radius:12px;padding:12px 16px;color:#fff;cursor:pointer}
-.buzzer-dock-title{display:flex;justify-content:space-between;color:#ffe168;font-weight:700;font-size:1rem}
+.buzzer-dock-toggle{display:block;text-align:left;background:#112753;border:1px solid #7791bb;border-radius:12px;padding:12px 16px;color:#fff;cursor:pointer}
+.buzzer-dock-title{display:flex;justify-content:space-between;gap:12px;color:#ffe168;font-weight:700;font-size:1rem}
 .buzzer-dock-live,.buzzer-dock-next{display:block;font-size:.88rem;line-height:1.4;margin-top:4px}
 .buzzer-dock-panel{max-height:min(65vh,600px);overflow:auto;background:#102459;border:1px solid #7791bb;border-bottom:0;border-radius:12px 12px 0 0}
 .buzzer-dock-expanded .buzzer-dock-toggle{border-radius:0 0 12px 12px}
 .buzzer-dock .buzzer-clue{border:0;border-radius:0;margin:0;padding:16px}
 .buzzer-dock .buzzer-clue p{font-size:.9rem}
 .buzzer-dock .button-row{flex-wrap:wrap}
-.buzzer-dock .buzzer-judge button{width:100%;margin:4px 0}
+.buzzer-dock .buzzer-judge button{margin:4px 0}
 .buzzer-dock .buzzer-heading button{font-size:.8rem}
 .buzzer-dock .buzzer-help{font-size:.8rem}
 .buzzer-dock-lobby{padding:16px}
@@ -380,7 +380,7 @@ button:disabled {
 .fj-clue { font-size: 1.6rem; line-height: 1.4; color: #fff; margin: 12px 0 20px; }
 .fj-answer { font-size: 1.50rem; color: #ffe9a8; margin: 16px 0; }
 .fj-loading { color: #cdd6f4; font-style: italic; }
-.fj-judge { display: flex; gap: 8px; }
+.fj-judge { display: flex; flex-wrap: wrap; gap: 8px; }
 .fj-judge-btn {
   padding: 6px 14px; border-radius: 6px; cursor: pointer;
   border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(0, 0, 0, 0.25); color: #cdd6f4;
@@ -699,7 +699,6 @@ button:disabled {
   border-radius: 6px;
   cursor: pointer;
   font-weight: bold;
-  width: 100%;
   margin-top: 0.75rem;
   box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2);
   transition: all 0.2s ease;
@@ -769,6 +768,7 @@ button:disabled {
 
 .answer-buttons {
   display: flex;
+  flex-wrap: wrap;
   margin-top: 8px;
   gap: 10px;
   justify-content: center;
@@ -777,13 +777,11 @@ button:disabled {
 .correct-button {
   background-color: #2e7d32;
   border-color: #81c784;
-  flex: 1;
 }
 
 .incorrect-button {
   background-color: #c62828;
   border-color: #ef9a9a;
-  flex: 1;
 }
 
 /* Scoreboard */
@@ -1010,6 +1008,7 @@ button:disabled {
 
 .button-group {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
   margin-top: 30px;
@@ -1278,9 +1277,6 @@ button:disabled {
   }
   
   .button-row button {
-    flex: 1;
-    min-width: 140px;
-    max-width: 200px;
     font-size: 1.06rem;
     padding: 12px 10px; /* Larger touch target */
     margin: 0;
@@ -1390,7 +1386,7 @@ button:disabled {
     padding-top: 8px;
   }
 
-  .game-controls .ctrl-group > :is(button, a, select) {
+  .game-controls .ctrl-group > select {
     flex: 1 1 auto;
   }
 
@@ -1413,7 +1409,6 @@ button:disabled {
 
   .export-import-controls button,
   .export-import-controls label {
-    flex: 1;
     text-align: center;
   }
   
@@ -1605,7 +1600,6 @@ button:disabled {
 }
 
 .wager-button {
-  width: 200px;
   padding: 12px;
   font-size: 1.38rem;
   background-color: var(--jeopardy-gold);
@@ -1767,7 +1761,6 @@ button:disabled {
 }
 
 .provider-tab {
-  flex: 1;
   font-family: var(--font-ui, Arial), sans-serif;
   font-size: 1.02rem;
   font-weight: 600;
@@ -1949,7 +1942,6 @@ button:disabled {
 }
 
 .temp-seg-btn {
-  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2059,7 +2051,6 @@ button:disabled {
 }
 
 .ai-btn-test {
-  flex: 1;
   font-family: var(--font-display, 'Barlow Condensed'), sans-serif;
   font-size: 1.25rem;
   font-weight: 700;
@@ -2084,7 +2075,6 @@ button:disabled {
 }
 
 .ai-btn-generate {
-  flex: 2;
   font-family: var(--font-display, 'Barlow Condensed'), sans-serif;
   font-size: 1.31rem;
   font-weight: 700;
@@ -2116,7 +2106,6 @@ button:disabled {
   .temp-segmented { flex-wrap: wrap; }
   .temp-seg-btn { min-width: 60px; }
   .ai-action-footer { flex-direction: column; }
-  .ai-btn-generate { flex: none; }
 }
 
 /* ─── Cloud Boards / Auth Controls ───────────────────────────────────── */
@@ -2242,6 +2231,7 @@ button:disabled {
 
 .cloud-modal-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   margin-bottom: 20px;
 }
@@ -2398,6 +2388,7 @@ button:disabled {
 }
 .boards-item-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   flex-shrink: 0;
 }
@@ -2431,7 +2422,6 @@ button:disabled {
   }
   .boards-item-info { width: 100%; }
   .boards-item-actions { width: 100%; }
-  .boards-btn { flex: 1; }
 }
 
 /* ─── Password Strength & Requirements ───────────────────────────────── */
@@ -2537,36 +2527,30 @@ button:disabled {
 @media (max-width: 600px) {
   .fj-row { flex-wrap: wrap; }
   .fj-row .fj-name { flex-basis: 100%; }
-  .fj-actions button { flex: 1 1 160px; }
 }
 
-/* Reserve space for the dock so it never covers a clue or page control. */
+/* Reserve vertical space for the dock, keeping all six board columns wide. */
 .buzzer-sound-controls{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .buzzer-dock .buzzer-sound-controls button{font-size:.85rem}
-@media(min-width:1100px){
-  .jeopardy-game.has-buzzer-dock{padding-right:calc(var(--buzzer-dock-width,280px) + 20px)}
-  .jeopardy-game.has-buzzer-dock .question-view{right:calc(var(--buzzer-dock-width,280px) + 36px);width:auto}
-}
-@media(max-width:1099px){
-  .buzzer-dock{right:12px;bottom:max(12px,env(safe-area-inset-bottom))}
-  .buzzer-dock-panel{max-height:40dvh}
-  .jeopardy-game.has-buzzer-dock{max-height:calc(100dvh - var(--buzzer-dock-height,90px) - 128px);overflow-y:auto;overscroll-behavior:contain}
-  .jeopardy-game.has-buzzer-dock .question-view{bottom:calc(var(--buzzer-dock-height,90px) + 24px);height:auto;width:auto;right:0}
-}
+.jeopardy-game.has-buzzer-dock{padding-right:0;padding-bottom:calc(var(--buzzer-dock-height,90px) + 28px);max-height:none;overflow:visible}
+.jeopardy-game.has-buzzer-dock .question-view{bottom:calc(var(--buzzer-dock-height,90px) + 24px);height:auto;width:auto;right:0}
 
 /* Compact buzzer controls. */
-.buzzer-dock .buzzer-heading{align-items:center;gap:8px;flex-wrap:nowrap;margin-bottom:12px}
+.buzzer-dock .buzzer-heading{align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .buzzer-dock .buzzer-heading h3{font-size:1rem;white-space:nowrap}
-.buzzer-dock .buzzer-sound-controls{gap:6px;flex-wrap:nowrap;margin:0}
+.buzzer-dock .buzzer-sound-controls{gap:6px;flex-wrap:wrap;margin:0}
 .buzzer-dock .buzzer-sound-controls button{min-height:44px;padding:8px 10px;font-size:.82rem;line-height:1.2;white-space:nowrap;border-radius:6px}
 .buzzer-sound-controls button[aria-pressed="true"]{background:#ffe168;color:#102459;border-color:#ffe168}
-.buzzer-dock .buzzer-main-action{display:block;width:100%;min-height:44px;background:#ffe168;color:#102459;border:1px solid #ffe168;border-radius:6px;font-weight:700;padding:10px 14px}
+.buzzer-dock .buzzer-main-action{display:block;min-height:44px;background:#ffe168;color:#102459;border:1px solid #ffe168;border-radius:6px;font-weight:700;padding:10px 14px}
 .buzzer-dock .buzzer-main-action:hover:not(:disabled){background:#ffec9c;color:#102459}
 .buzzer-dock .buzzer-main-action:disabled{background:#20355e;border-color:#647797;color:#bdcbe3}
 .buzzer-dock .buzzer-judge{padding:0;margin-top:12px}
 .buzzer-dock p.buzzer-respondent{font-size:1rem;font-weight:700;margin:0 0 8px}
-.buzzer-dock .buzzer-score-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.buzzer-dock .buzzer-score-actions{display:flex;flex-wrap:wrap;gap:8px}
 .buzzer-dock .buzzer-score-actions button{margin:0;min-height:44px;padding:10px 8px;font-size:.9rem;line-height:1.3;border-radius:6px}
 .buzzer-dock ol:empty{display:none}
 .buzzer-dock .buzzer-clue ol{margin:12px 0}
 .buzzer-dock .buzzer-dock-live{overflow-wrap:anywhere}
+
+.clue-backdrop{position:fixed;inset:0;z-index:99;background:transparent}
+.question-content:focus{outline:none}
