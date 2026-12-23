@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { gameCatalog, resolveGatewayModel } from '../worker/model-catalog';
-const live=JSON.parse(readFileSync(new URL('./fixtures/cail-models-2026-11-12.json',import.meta.url),'utf8'));
+const captured: Array<{id: string}>=JSON.parse(readFileSync(new URL('./fixtures/cail-models-2026-11-12.json',import.meta.url),'utf8'));
+const live=captured.map(row=>row.id==='deepseek-v4.1-flash-1017'?{...row,id:'deepseek-v4.1-flash-1214'}:row);
 test('all ten choices intersect the captured live registry, including AWS Kimi and MiniMax',async()=>{
   const gateway={fetch:async()=>Response.json({data:live})};
   const signal=new AbortController().signal;
@@ -14,6 +15,7 @@ test('all ten choices intersect the captured live registry, including AWS Kimi a
   assert.equal(await resolveGatewayModel(gateway,'@cf/moonshotai/kimi-k2.6',signal),'kimi-k2.5');
   assert.equal(await resolveGatewayModel(gateway,'minimax-m3',signal),'minimax-m2.5');
   assert.equal(await resolveGatewayModel(gateway,'gemma-4-26b-a4b-it',signal),'gemma-4-26b-a4b-it');
+  assert.equal(await resolveGatewayModel(gateway,'deepseek-v4.1-flash-1017',signal),'deepseek-v4.1-flash-1214');
   assert.equal(await resolveGatewayModel(gateway,'not-in-the-registry',signal),null);
 });
 test('inactive entries, wrong providers, and non-text models never become playable',async()=>{

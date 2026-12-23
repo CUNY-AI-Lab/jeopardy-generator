@@ -45,7 +45,8 @@
     },
     {
       "binding": "GATEWAY",
-      "service": "cail-model-api"
+      "service": "cail-model-api",
+      "entrypoint": "GatewayInternal"
     }
   ],
   "ratelimits": [
